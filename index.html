@@ -1,1 +1,46 @@
 
+def calculer_y(x, a=1.44, b=0.9):
+    """
+    Calcule y à partir de la fonction linéaire y = ax + b
+    
+    Paramètres:
+    x : valeur de x
+    a : coefficient directeur (par défaut 1.44)
+    b : ordonnée à l'origine (par défaut 0.9)
+    
+    Retourne:
+    y : résultat du calcul
+    """
+    y = a * x + b
+    return y
+
+
+# Programme principal
+print("=" * 50)
+print("Calculateur de fonction linéaire")
+print("Fonction : y = ax + b")
+print(f"Avec a = 1.44 et b = 0.9")
+print("=" * 50)
+
+# Demander la valeur de x à l'utilisateur
+try:
+    x = float(input("\nEntrez la valeur de x : "))
+    
+    # Calculer y
+    y = calculer_y(x)
+    
+    # Afficher le résultat
+    print(f"\nPour x = {x}")
+    print(f"y = 1.44 × {x} + 0.9")
+    print(f"y = {y}")
+    
+except ValueError:
+    print("Erreur : Veuillez entrer un nombre valide.")
+
+# Exemple avec plusieurs valeurs
+print("\n" + "=" * 50)
+print("Exemples de calculs :")
+print("=" * 50)
+for x_test in [0, 1, 2, 5, 10]:
+    y_test = calculer_y(x_test)
+    print(f"x = {x_test:2} → y = {y_test:.2f}")
