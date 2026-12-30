@@ -1,0 +1,23 @@
+/* son.js : tous les sons sont synthétisés, aucun fichier audio. */
+(function () {
+'use strict';
+let C = null, out, noise, on = true, beat = 0;
+function start() { if (C) { C.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { C = new A(); } catch (e) { return; }
+  out = C.createGain(); out.gain.value = on ? .55 : 0; out.connect(C.destination); noise = C.createBuffer(1, C.sampleRate * 2, C.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const w = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(), l = C.createOscillator(), lg = C.createGain(); w.buffer = noise; w.loop = true; f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = .6; g.gain.value = .035; l.frequency.value = .13; lg.gain.value = .02; l.connect(lg).connect(g.gain); w.connect(f).connect(g).connect(out); w.start(); l.start(); }
+function tone(type, pts, vol, { f = 0, q = 1, vib = 0, vf = 6, at = 0 } = {}) { if (!C || !on) return; const t = C.currentTime + at, o = C.createOscillator(), g = C.createGain(), end = pts[pts.length - 1][0]; o.type = type; o.frequency.setValueAtTime(pts[0][1], t); for (const [a, b] of pts) o.frequency.linearRampToValueAtTime(b, t + a);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(.03, end * .3)); g.gain.setValueAtTime(vol, t + end * .7); g.gain.linearRampToValueAtTime(0, t + end); let n = o; if (f) { const b = C.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; o.connect(b); n = b; } if (vib) { const l = C.createOscillator(), lg = C.createGain(); l.frequency.value = vf; lg.gain.value = vib; l.connect(lg).connect(o.frequency); l.start(t); l.stop(t + end); } n.connect(g).connect(out); o.start(t); o.stop(t + end + .02); }
+function burst(d, freq, vol, type = 'lowpass', at = 0) { if (!C || !on) return; const t = C.currentTime + at, s = C.createBufferSource(), f = C.createBiquadFilter(), g = C.createGain(); s.buffer = noise; f.type = type; f.frequency.value = freq; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); s.connect(f).connect(g).connect(out); s.start(t, Math.random()); s.stop(t + d); }
+const w = (p, v = .13) => tone('sine', p, v, { vib: 14, vf: 18 });
+const S = {
+  gauche: () => w([[0, 1700], [.16, 2500], [.3, 2450], [.46, 1700]]), droite: () => w([[0, 2300], [.18, 1500], [.24, 1500], [.44, 2500]]), marche: () => { w([[0, 2000], [.14, 2050]]); tone('sine', [[0, 2000], [.18, 2080]], .13, { at: .22 }); },
+  stop: () => w([[0, 2250], [.5, 2200], [.62, 1900]]), rappel: () => { for (let i = 0; i < 3; i++) tone('sine', [[0, 1600], [.13, 2300]], .13, { at: i * .17 }); }, derriere: () => w([[0, 1500], [.15, 2500], [.3, 1500], [.45, 2500]]), pincer: () => w([[0, 2700], [.12, 2900]]),
+  bien: () => { tone('triangle', [[0, 330], [.1, 440], [.26, 392]], .16); tone('triangle', [[0, 494], [.14, 659], [.3, 587]], .1, { at: .09 }); },
+  baton: () => { burst(.16, 260, .9); burst(.1, 1600, .25, 'bandpass'); }, morsure: () => { burst(.12, 2400, .7, 'highpass'); burst(.26, 170, 1.2); tone('sawtooth', [[0, 210], [.2, 90]], .25, { f: 500 }); },
+  aboie: () => { tone('sawtooth', [[0, 300], [.05, 520], [.15, 210]], .5, { f: 850, q: 1.2 }); burst(.09, 1300, .3, 'bandpass'); }, grogne: () => tone('sawtooth', [[0, 78], [.7, 62]], .35, { f: 260, vib: 16, vf: 27 }), couine: () => tone('triangle', [[0, 900], [.12, 1500], [.3, 700]], .18),
+  mouton: () => { const b = 330 + Math.random() * 130; tone('sawtooth', [[0, b], [.12, b * 1.12], [.75, b * .86]], .2, { f: 1100, q: 1.6, vib: 26, vf: 9 }); }, vache: () => tone('sawtooth', [[0, 105], [.35, 168], [1.35, 118]], .42, { f: 420, q: 1.1, vib: 3 }), canard: () => { for (let i = 0; i < 3; i++) tone('sawtooth', [[0, 420], [.09, 290]], .2, { f: 1250, q: 2.5, at: i * .14 }); },
+  gagne: () => [523, 659, 784, 1047].forEach((f, i) => tone('triangle', [[0, f], [.5, f]], .15, { at: i * .13 })), niveau: () => [392, 587, 784].forEach((f, i) => tone('sine', [[0, f], [.6, f]], .16, { at: i * .1 })), objectif: () => [587, 880].forEach((f, i) => tone('triangle', [[0, f], [.3, f]], .14, { at: i * .12 })), clic: () => tone('sine', [[0, 700], [.05, 900]], .05), clo: () => tone('triangle', [[0, 1240], [.4, 1235]], .035)
+};
+window.Son = { start, play: n => S[n] && S[n](), set(v) { on = v; if (C) out.gain.value = v ? .55 : 0; }, get on() { return on; },
+  heart(dt, a) { if (a < .62) { beat = 0; return; } beat -= dt; if (beat < 0) { beat = 1.05 - a * .62; const v = (a - .55) * 1.7; tone('sine', [[0, 66], [.12, 40]], v); tone('sine', [[0, 54], [.13, 36]], v * .75, { at: .16 }); } } };
+})();
